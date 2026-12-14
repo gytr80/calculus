@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcul mental</title>
+<meta name="claude:search" content="Application d'entraînement au calcul mental pour un enfant de CM1. On répond à la voix ou au pavé numérique, en révisant les tables de multiplication et de division ou dans un mode libre dont la difficulté monte progressivement. Le temps de chaque réponse et le temps moyen sont affichés, avec un bilan en fin de séance. Grandes touches, fond bleu nuit et jaune, style ardoise d'école.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1d3b8f,#0f1d47);--card:light-dark(#fffaf0,#1a2a5c);--ink:light-dark(#14213d,#eef2ff);--onbg:#fff;--y:#ffcf3f;--c:#ff5f4d;--ok:#1fb36b;--mut:light-dark(#5b6585,#a9b3d6);--line:light-dark(#e9e1cc,#2c3d78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--onbg);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,48px)}
+header h1 span{color:var(--y)}
+#who{background:transparent;border:2px solid #ffffff55;color:#fff;border-radius:12px;padding:8px 12px;font:16px Nunito;width:170px}
+#who::placeholder{color:#ffffffaa}
+</style>
+<div class="wrap">
+<header>
+  <h1>Calcul <span>mental</span></h1>
+  <input id="who" placeholder="Ton prénom" maxlength="20" aria-label="Prénom">
+</header>
+</div>
+
+<!-- ACCUEIL -->
+<style>
+#home .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.mode{background:var(--card);color:var(--ink);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.mode h2{font-size:30px}
+.mode p{margin:0;color:var(--mut)}
+.lbl{font-weight:800;font-size:15px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;border:2px solid var(--line);color:var(--ink);padding:6px 14px;font-weight:800;border-radius:999px}
+.chip[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#14213d}
+.go{background:var(--c);color:#fff;font-family:"Baloo 2";font-size:24px;padding:10px 18px;margin-top:auto}
+#hist{margin-top:18px;background:#ffffff14;border-radius:18px;padding:14px 16px}
+#hist h3{margin:0 0 8px;font-size:18px}
+#hist ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+#hist li{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:15px;border-bottom:1px solid #ffffff22;padding-bottom:6px}
+.note{font-size:14px;opacity:.8;margin-top:12px}
+</style>
+<main id="home" class="wrap">
+  <div class="modes">
+    <section class="mode">
+      <h2>Les tables</h2>
+      <p>Réviser une ou plusieurs tables. Les erreurs reviennent à la fin.</p>
+      <div><div class="lbl">Tables</div><div class="chips" id="tbls"></div></div>
+      <div><div class="lbl">Opération</div><div class="chips" data-g="op">
+        <button class="chip" data-v="x" aria-pressed="true">×</button><button class="chip" data-v="d" aria-pressed="false">÷</button><button class="chip" data-v="xd" aria-pressed="false">× et ÷</button></div></div>
+      <div><div class="lbl">Ordre</div><div class="chips" data-g="ord">
+        <button class="chip" data-v="mix" aria-pressed="true">Mélangé</button><button class="chip" data-v="seq" aria-pressed="false">Dans l'ordre</button></div></div>
+      <div><div class="lbl">Questions</div><div class="chips" data-g="tn">
+        <button class="chip" data-v="10" aria-pressed="false">10</button><button class="chip" data-v="20" aria-pressed="true">20</button><button class="chip" data-v="0" aria-pressed="false">Toutes</button></div></div>
+      <button class="go" id="goT">C'est parti !</button>
+    </section>
+    <section class="mode">
+      <h2>Mode libre</h2>
+      <p>Additions, soustractions, multiplications, divisions, doubles et moitiés. Ça devient plus dur quand tu réussis vite.</p>
+      <div><div class="lbl">Niveau de départ</div><div class="chips" data-g="lv" id="lvs"></div></div>
+      <div><div class="lbl">Questions</div><div class="chips" data-g="fn">
+        <button class="chip" data-v="10" aria-pressed="false">10</button><button class="chip" data-v="20" aria-pressed="true">20</button><button class="chip" data-v="30" aria-pressed="false">30</button><button class="chip" data-v="0" aria-pressed="false">Sans fin</button></div></div>
+      <div><div class="lbl">Options</div><div class="chips">
+        <button class="chip" id="optSay" aria-pressed="false">Lire la question à voix haute</button></div></div>
+      <button class="go" id="goF">C'est parti !</button>
+    </section>
+  </div>
+  <div id="hist" class="hide"><h3>Dernières séances</h3><ol id="histL"></ol></div>
+  <p class="note" id="micNote"></p>
+</main>
+
+<!-- JEU -->
+<style>
+#play .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{background:#ffffff1f;border-radius:999px;padding:6px 14px;font-weight:800}
+#bar{height:10px;background:#ffffff22;border-radius:9px;margin:12px 0;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--y);transition:width .3s}
+.board{background:var(--card);color:var(--ink);border-radius:26px;padding:22px 18px;text-align:center;position:relative;transition:box-shadow .2s}
+.board.good{box-shadow:0 0 0 6px var(--ok)}
+.board.bad{box-shadow:0 0 0 6px var(--c)}
+#q{font-size:clamp(52px,13vw,104px);font-family:"Baloo 2";font-weight:800}
+#ans{font-size:clamp(40px,10vw,72px);font-family:"Baloo 2";min-height:1.2em;color:var(--bg);letter-spacing:2px}
+:root[data-theme=dark] #ans{color:var(--y)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #ans{color:var(--y)}}
+#fb{min-height:1.6em;font-weight:800;font-size:20px}
+#fb.ok{color:var(--ok)}#fb.ko{color:var(--c)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:#ffffff14;border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-family:"Baloo 2";font-size:clamp(26px,6vw,38px);color:var(--y);line-height:1.1}
+.stat span{font-size:14px;opacity:.85}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:0 auto}
+.pad button{background:#ffffff1f;color:#fff;font-family:"Baloo 2";font-size:30px;min-height:58px}
+.pad button:active{background:#ffffff44}
+.pad .okk{background:var(--ok)}
+.microw{display:flex;gap:10px;align-items:center;justify-content:center;margin:14px 0;flex-wrap:wrap}
+#mic{background:var(--y);color:#14213d;font-weight:800;padding:10px 20px;font-size:18px;display:flex;gap:8px;align-items:center}
+#mic.on{background:var(--c);color:#fff}
+#mic.on .dot{animation:pulse 1s infinite}
+.dot{width:14px;height:14px;border-radius:50%;background:currentColor;display:inline-block}
+@keyframes pulse{50%{opacity:.25}}
+#heard{font-size:15px;opacity:.85;min-height:1.4em;text-align:center}
+#toast{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--y);color:#14213d;font-weight:800;padding:4px 14px;border-radius:999px;font-size:15px;white-space:nowrap}
+.quit{background:transparent;color:#fff;border:2px solid #ffffff55;padding:6px 14px}
+</style>
+<main id="play" class="wrap hide">
+  <div class="top">
+    <span class="pill" id="pMode"></span>
+    <span class="pill" id="pCount"></span>
+    <button class="quit" id="stop">Terminer</button>
+  </div>
+  <div id="bar"><i></i></div>
+  <div class="board" id="board">
+    <span id="toast" class="hide"></span>
+    <div id="q">&nbsp;</div>
+    <div id="ans"></div>
+    <div id="fb"></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sNow">0,0 s</b><span>Cette question</span></div>
+    <div class="stat"><b id="sAvg">–</b><span>Temps moyen</span></div>
+    <div class="stat"><b id="sOk">0</b><span>Bonnes réponses</span></div>
+  </div>
+  <div class="microw">
+    <button id="mic"><span class="dot"></span><span id="micT">Répondre à la voix</span></button>
+  </div>
+  <div id="heard"></div>
+  <div class="pad" id="pad"></div>
+</main>
+
+<!-- BILAN -->
+<style>
+#res .hero{background:var(--card);color:var(--ink);border-radius:26px;padding:22px;text-align:center}
+#res .hero h2{font-size:clamp(34px,7vw,52px)}
+#res .score{font-family:"Baloo 2";font-size:clamp(60px,14vw,96px);color:var(--c);line-height:1}
+.sec{margin-top:18px;background:#ffffff14;border-radius:18px;padding:14px 16px}
+.sec h3{margin:0 0 10px;font-size:19px}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) minmax(0,2fr);gap:10px;align-items:center;font-size:16px}
+.row .t{font-weight:800}
+.row .b{height:12px;border-radius:6px;background:var(--y)}
+.row.ko .b{background:var(--c)}
+.row .k{color:var(--c);font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:var(--c);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.acts button{flex:1;padding:10px 16px;font-weight:800;font-size:18px}
+#again{background:var(--y);color:#14213d}
+#back{background:#ffffff22;color:#fff}
+</style>
+<main id="res" class="wrap hide">
+  <div class="hero">
+    <h2 id="rTitle">Bravo !</h2>
+    <div class="score" id="rScore"></div>
+    <div class="stats" style="color:#fff">
+      <div class="stat" style="background:var(--bg)"><b id="rAvg"></b><span>Temps moyen</span></div>
+      <div class="stat" style="background:var(--bg)"><b id="rBest"></b><span>Plus rapide</span></div>
+      <div class="stat" style="background:var(--bg)"><b id="rLv"></b><span id="rLvL">Niveau atteint</span></div>
+    </div>
+  </div>
+  <div class="sec" id="rWork"><h3>À retravailler</h3><div class="tags" id="rTags"></div></div>
+  <div class="sec" id="rTabs"><h3>Temps moyen par table</h3><div class="rows" id="rTabL"></div></div>
+  <div class="sec"><h3>Chaque question</h3><div class="rows" id="rList"></div></div>
+  <div class="acts"><button id="again">Rejouer</button><button id="back">Accueil</button></div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), P=a=>a[Math.floor(Math.random()*a.length)];
+const fmt=ms=>ms==null?'–':(ms/1000).toFixed(1).replace('.',',')+' s';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ---------- Réglages accueil ---------- */
+const cfg=Object.assign({tables:[2,3,4,5],op:'x',ord:'mix',tn:'20',lv:'1',fn:'20',say:false,who:''},store.get('cm-cfg',{}));
+const save=()=>store.set('cm-cfg',cfg);
+$('#who').value=cfg.who;$('#who').oninput=e=>{cfg.who=e.target.value.trim();save()};
+$('#tbls').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(t=>`<button class="chip" data-t="${t}" aria-pressed="${cfg.tables.includes(t)}">${t}</button>`).join('');
+$('#tbls').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=+b.dataset.t;
+  cfg.tables=cfg.tables.includes(t)?cfg.tables.filter(x=>x!==t):[...cfg.tables,t].sort((a,b)=>a-b);
+  if(!cfg.tables.length)cfg.tables=[t];save();document.querySelectorAll('[data-t]').forEach(c=>c.setAttribute('aria-pressed',cfg.tables.includes(+c.dataset.t)))};
+$('#lvs').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(l=>`<button class="chip" data-v="${l}" aria-pressed="false">${l}</button>`).join('');
+document.querySelectorAll('[data-g]').forEach(g=>{const k=g.dataset.g;
+  const sync=()=>g.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===String(cfg[k])));
+  sync();g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;cfg[k]=b.dataset.v;save();sync()}});
+$('#optSay').setAttribute('aria-pressed',cfg.say);
+$('#optSay').onclick=e=>{cfg.say=!cfg.say;save();e.currentTarget.setAttribute('aria-pressed',cfg.say)};
+
+/* ---------- Générateurs ---------- */
+const SAY={'+':'plus','−':'moins','×':'fois','÷':'divisé par'};
+const mk=(a,op,b,tag)=>({txt:`${a} ${op} ${b}`,say:`${a} ${SAY[op]} ${b}`,ans:op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:a/b,tag});
+const ALL=[2,3,4,5,6,7,8,9];
+const mul=ts=>{const t=P(ts),k=R(2,10);return Math.random()<.5?mk(t,'×',k,'Table de '+t):mk(k,'×',t,'Table de '+t)};
+const div=ts=>{const t=P(ts),k=R(2,10);return mk(t*k,'÷',t,'Divisions par '+t)};
+const dbl=()=>{const n=R(11,49);return{txt:`double de ${n}`,say:`le double de ${n}`,ans:2*n,tag:'Doubles'}};
+const half=()=>{const n=R(6,49)*2;return{txt:`moitié de ${n}`,say:`la moitié de ${n}`,ans:n/2,tag:'Moitiés'}};
+const pick=fs=>P(fs)();
+const LV=[
+ ()=>{const a=R(1,9);return mk(a,'+',R(1,10-a),'Additions')},
+ ()=>Math.random()<.6?mk(R(2,9),'+',R(2,9),'Additions'):(a=>mk(a,'−',R(1,a-1),'Soustractions'))(R(3,10)),
+ ()=>Math.random()<.5?mk(R(11,19),'−',R(2,9),'Soustractions'):mk(R(5,15),'+',R(3,9),'Additions'),
+ ()=>pick([()=>mul([2,3,4,5,10]),()=>mk(R(1,8)*10+R(0,4),'+',R(1,5),'Additions')]),
+ ()=>pick([()=>mk(R(12,89),'+',R(3,9),'Additions'),()=>mk(R(21,99),'−',R(3,9),'Soustractions'),()=>mul(ALL)]),
+ ()=>pick([()=>mk(R(2,9)*10,'+',R(1,9)*10,'Dizaines'),()=>mk(R(10,19)*10,'−',R(2,9)*10,'Dizaines'),dbl,half,()=>mul(ALL)]),
+ ()=>pick([()=>div(ALL),()=>mk(R(12,59),'+',R(12,39),'Additions'),()=>mk(R(2,99),'×',P([10,100]),'× 10 et × 100')]),
+ ()=>pick([()=>{const a=R(40,99);return mk(a,'−',R(11,a-10),'Soustractions')},()=>mk(100,'−',R(11,89),'Complément à 100'),()=>mk(R(2,99)*10,'÷',10,'÷ 10'),()=>div(ALL)]),
+ ()=>pick([()=>mk(R(12,49),'×',R(2,5),'Multiplications'),()=>mk(R(101,899),'+',R(12,89),'Additions'),()=>mk(R(25,99),'+',R(25,99),'Additions')]),
+ ()=>pick([()=>mk(R(12,99),'×',R(3,9),'Multiplications'),()=>mk(R(120,999),'−',R(12,99),'Soustractions'),()=>mk(P([25,50]),'×',R(2,8),'× 25 et × 50'),()=>{const d=R(2,9);return mk(d*R(11,25),'÷',d,'Divisions')}])
+];
+const LIMIT=l=>5000+l*700; // temps visé pour monter de niveau
+
+function tableQs(){
+  let qs=[];
+  for(const t of cfg.tables)for(let k=1;k<=10;k++){
+    if(cfg.op!=='d')qs.push(mk(k,'×',t,'Table de '+t));
+    if(cfg.op!=='x')qs.push(mk(t*k,'÷',t,'Divisions par '+t));
+  }
+  if(cfg.ord==='mix')for(let i=qs.length-1;i>0;i--){const j=R(0,i);[qs[i],qs[j]]=[qs[j],qs[i]]}
+  const n=+cfg.tn;if(n&&qs.length>n){qs=cfg.ord==='mix'?qs.slice(0,n):qs.filter((_,i)=>i%Math.ceil(qs.length/n)===0).slice(0,n)}
+  return qs;
+}
+
+/* ---------- Partie ---------- */
+let G=null, tick=null;
+function start(mode){
+  G={mode,log:[],i:0,cur:null,t0:0,typed:'',busy:true,lvl:+cfg.lv,maxL:+cfg.lv,streak:[],errs:0,retry:[],retried:false,
+     queue:mode==='t'?tableQs():null,total:mode==='t'?null:+cfg.fn};
+  if(mode==='t')G.total=G.queue.length;
+  show('play');$('#pMode').textContent=mode==='t'?'Tables':'Mode libre';
+  next();
+}
+function next(){
+  let q;
+  if(G.mode==='t'){
+    if(G.i>=G.queue.length&&!G.retried&&G.retry.length){G.retried=true;G.queue.push(...G.retry);G.total=G.queue.length;toast('On revoit les erreurs')}
+    if(G.i>=G.queue.length)return end();
+    q=G.queue[G.i];
+  }else{
+    if(G.total&&G.i>=G.total)return end();
+    q=LV[G.lvl-1]();q.lvl=G.lvl;
+  }
+  G.cur=q;G.i++;G.typed='';G.busy=true;
+  $('#q').textContent=q.txt;$('#ans').textContent='?';$('#fb').textContent='';$('#fb').className='';$('#board').className='board';
+  $('#pCount').textContent=G.mode==='f'?`Niveau ${G.lvl} · ${G.i}${G.total?' / '+G.total:''}`:`${G.i} / ${G.total}`;
+  $('#bar i').style.width=(G.total?Math.min(100,(G.i-1)/G.total*100):((G.i-1)%10)*10)+'%';
+  V.newQ();
+  const go=()=>{G.t0=performance.now();G.busy=false};
+  if(cfg.say&&'speechSynthesis' in window){G.speaking=true;speak(q.say,()=>{G.speaking=false;go()})}else go();
+}
+function speak(txt,done){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=.95;
+    let f=false;const fin=()=>{if(!f){f=true;done()}};u.onend=fin;u.onerror=fin;setTimeout(fin,4000);speechSynthesis.speak(u)}catch{done()}
+}
+function submit(val,how){
+  if(!G||G.busy||val==null||isNaN(val))return;
+  G.busy=true;const ms=performance.now()-G.t0,q=G.cur,ok=val===q.ans;
+  G.log.push({txt:q.txt,ans:q.ans,val,ok,ms,tag:q.tag,lvl:q.lvl});
+  $('#ans').textContent=val;
+  $('#board').className='board '+(ok?'good':'bad');
+  $('#fb').className=ok?'ok':'ko';
+  $('#fb').textContent=ok?`Bravo ! ${fmt(ms)}`:`Non, ${q.txt} = ${q.ans}`;
+  if(!ok&&G.mode==='t'&&!G.retried)G.retry.push(q);
+  if(G.mode==='f'){
+    if(ok){G.errs=0;G.streak.push(ms);
+      if(G.streak.length>=4&&G.lvl<10&&G.streak.slice(-4).every(t=>t<LIMIT(G.lvl))){G.lvl++;G.maxL=Math.max(G.maxL,G.lvl);G.streak=[];toast('Niveau '+G.lvl+' !')}
+    }else{G.streak=[];G.errs++;if(G.errs>=2&&G.lvl>1){G.lvl--;G.errs=0;toast('Niveau '+G.lvl)}}
+  }
+  stats();
+  const me=G;setTimeout(()=>{if(G===me)next()},ok?800:2000);
+}
+function stats(){
+  const ok=G.log.filter(l=>l.ok);
+  $('#sAvg').textContent=G.log.length?fmt(G.log.reduce((s,l)=>s+l.ms,0)/G.log.length):'–';
+  $('#sOk').textContent=`${ok.length}/${G.log.length}`;
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.add('hide'),1600)}
+tick=setInterval(()=>{if(G&&!G.busy)$('#sNow').textContent=fmt(performance.now()-G.t0)},100);
+
+/* ---------- Pavé et clavier ---------- */
+$('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button data-k="${k}" class="${k==='OK'?'okk':''}" aria-label="${k==='⌫'?'Effacer':k}">${k}</button>`).join('');
+const key=k=>{if(!G||G.busy)return;
+  if(k==='OK'){if(G.typed)submit(+G.typed,'clavier');return}
+  if(k==='⌫')G.typed=G.typed.slice(0,-1);else if(G.typed.length<5)G.typed+=k;
+  $('#ans').textContent=G.typed||'?'};
+$('#pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)key(b.dataset.k)};
+document.addEventListener('keydown',e=>{if($('#play').classList.contains('hide')||e.target.id==='who')return;
+  if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫');else if(e.key==='Enter')key('OK')});
+
+/* ---------- Nombres dits en français ---------- */
+const W={zero:0,'zéro':0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vingts:20,vin:20,trente:30,quarante:40,cinquante:50,soixante:60};
+const H={de:2,deu:2,cette:7,set:7,cet:7,oui:8,si:6,scie:6,sis:6,saint:5,sain:5,sein:5,dis:10,dit:10,neuve:9,hein:1,cat:4,sans:100,sang:100,cents:100,cent:100};
+function parseNum(t){
+  t=String(t).toLowerCase().replace(/(\d)[\s  .](?=\d{3}\b)/g,'$1');
+  const d=t.match(/\d+/g);if(d)return +d[d.length-1];
+  const tk=t.replace(/[-'’]/g,' ').split(/[^a-zàâäéèêëïîôöùûüç]+/).filter(Boolean);
+  let tot=0,cur=0,seen=false,prev=null,last=null,lv=null;
+  const cut=()=>{if(seen)last=tot+cur;tot=cur=0;seen=false;lv=null};
+  for(const w of tk){
+    if(w==='et')continue;
+    if(w==='cent'||w==='cents'){cur=(cur||1)*100;seen=true;prev=w;lv=null;continue}
+    if(w==='mille'){tot+=(cur||1)*1000;cur=0;seen=true;prev=w;lv=null;continue}
+    const v=W[w];
+    if(v==null){cut();prev=null;continue}
+    if(v===20&&prev==='quatre'){cur+=76;lv=20;seen=true;prev=w;continue}
+    const fits=lv==null||(lv>=20&&lv%10===0&&v<20)||(lv===10&&v<10);
+    if(!fits)cut();
+    cur+=v;lv=v;seen=true;prev=w;
+  }
+  if(seen)return tot+cur;
+  if(last!=null)return last;
+  if(tk.length===1&&H[tk[0]]!=null)return H[tk[0]];
+  return null;
+}
+
+/* ---------- Voix ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const framed=(()=>{try{return window.self!==window.top}catch{return true}})();
+const V={on:false,eng:null,d:null,sr:null,drop:false,dropT:0,pend:0,
+  newQ(){clearTimeout(V.pend);$('#heard').textContent=V.on?'Je t’écoute…':''},
+  ui(t){$('#mic').classList.toggle('on',V.on);$('#micT').textContent=t||(V.on?'J’écoute… (toucher pour couper)':'Répondre à la voix')}
+};
+if(window.claude&&claude.use){claude.use('dictation').then(d=>{V.d=d;micNote()}).catch(()=>{})}
+function micNote(){
+  const ok=(framed&&V.d)||(!framed&&SR)||V.d||SR;
+  $('#micNote').textContent=ok?'Astuce : active le micro une fois, puis dis simplement le résultat. Le pavé reste disponible.':'Le micro n’est pas disponible dans ce navigateur : réponds avec le pavé ou le clavier. La voix marche dans Chrome ou Edge.';
+}
+micNote();
+function heard(alts,final){
+  if(!G||$('#play').classList.contains('hide'))return;
+  if(V.drop){if(final||Date.now()>V.dropT){V.drop=false}return}
+  if(G.busy||G.speaking)return;
+  const txt=alts[0]||'';$('#heard').textContent='« '+txt+' »';
+  const nums=alts.map(parseNum).filter(n=>n!=null);
+  clearTimeout(V.pend);
+  if(!nums.length)return;
+  const ans=G.cur.ans;
+  if(nums.includes(ans)){
+    if(final)submit(ans,'voix');
+    else V.pend=setTimeout(()=>{if(!G.busy){V.drop=true;V.dropT=Date.now()+2500;submit(ans,'voix')}},350);
+  }else if(final)submit(nums[0],'voix');
+  else $('#ans').textContent=nums[0];
+}
+function natStart(){
+  const r=new SR();r.lang='fr-FR';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];heard([...res].map(a=>a.transcript),res.isFinal)}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){V.on=false;
+    if(V.d){V.ui('Toucher pour activer le micro')}else V.ui('Micro refusé : utilise le pavé')}};
+  r.onend=()=>{if(V.on&&V.eng==='nat'){try{r.start()}catch{}}};
+  try{r.start();V.sr=r;V.eng='nat';V.on=true;V.ui()}catch{V.on=false;V.ui('Micro indisponible')}
+}
+function dictStart(){
+  const d=V.d;
+  if(!V.hooked){V.hooked=true;
+    d.onPartial(({text})=>heard([text],false));
+    d.onFinal(({text})=>heard([text],true));
+    d.onState(({state})=>{if(V.eng!=='dict')return;V.on=state==='listening';V.ui(V.on?null:'Toucher pour réactiver le micro')});}
+  V.eng='dict';
+  d.start().then(()=>{V.on=true;V.ui()}).catch(err=>{V.on=false;const r=String(err&&(err.reason||err.message||err));
+    V.ui(/not_granted/.test(r)?'Micro refusé : utilise le pavé':'Toucher pour réessayer le micro')});
+}
+$('#mic').onclick=()=>{
+  if(V.on){V.on=false;if(V.eng==='nat'&&V.sr)V.sr.abort();if(V.eng==='dict'&&V.d)V.d.stop().catch(()=>{});V.ui();$('#heard').textContent='';return}
+  if(framed&&V.d)return dictStart();
+  if(SR&&!(framed&&V.eng==='nat-failed'))return natStart();
+  if(V.d)return dictStart();
+  V.ui('Pas de micro ici : utilise le pavé');
+};
+function micOff(){if(V.on){V.on=false;if(V.eng==='nat'&&V.sr)V.sr.abort();if(V.eng==='dict'&&V.d)V.d.stop().catch(()=>{})}V.ui()}
+
+/* ---------- Bilan ---------- */
+function end(){
+  const g=G;G=null;micOff();try{speechSynthesis.cancel()}catch{}
+  if(!g.log.length){show('home');return}
+  const ok=g.log.filter(l=>l.ok),avg=g.log.reduce((s,l)=>s+l.ms,0)/g.log.length;
+  const pct=ok.length/g.log.length,name=cfg.who;
+  $('#rTitle').textContent=(pct>=.9?'Excellent':pct>=.7?'Bravo':pct>=.5?'Bien joué':'Continue comme ça')+(name?' '+name:'')+'\u00a0!';
+  $('#rScore').textContent=`${ok.length} / ${g.log.length}`;
+  $('#rAvg').textContent=fmt(avg);
+  $('#rBest').textContent=ok.length?fmt(Math.min(...ok.map(l=>l.ms))):'–';
+  $('#rLv').textContent=g.mode==='f'?g.maxL:Math.round(pct*100)+' %';
+  $('#rLvL').textContent=g.mode==='f'?'Niveau atteint':'Réussite';
+  const slow=avg?ok.filter(l=>l.ms>Math.max(2*avg,avg+3000)):[];
+  const work=[...new Set([...g.log.filter(l=>!l.ok),...slow].map(l=>`${l.txt} = ${l.ans}`))];
+  $('#rWork').classList.toggle('hide',!work.length);
+  $('#rTags').innerHTML=work.map(w=>`<span class="tag">${esc(w)}</span>`).join('');
+  const by={};g.log.forEach(l=>{(by[l.tag]=by[l.tag]||[]).push(l)});
+  const tabs=Object.entries(by).map(([k,ls])=>{const o=ls.filter(l=>l.ok);return{k,n:ls.length,ko:ls.length-o.length,avg:ls.reduce((s,l)=>s+l.ms,0)/ls.length}}).sort((a,b)=>(b.avg||0)-(a.avg||0));
+  const mx=Math.max(...tabs.map(t=>t.avg||0),1);
+  $('#rTabs').querySelector('h3').textContent=g.mode==='t'?'Temps moyen par table':'Temps moyen par type de calcul';
+  $('#rTabL').innerHTML=tabs.map(t=>`<div class="row${t.ko?' ko':''}"><span class="t">${esc(t.k)}</span><span>${fmt(t.avg)}${t.ko?` <span class="k">· ${t.ko} err.</span>`:''}</span><div class="b" style="width:${t.avg?Math.max(4,t.avg/mx*100):4}%"></div></div>`).join('');
+  const mxq=Math.max(...g.log.map(l=>l.ms));
+  $('#rList').innerHTML=g.log.map(l=>`<div class="row${l.ok?'':' ko'}"><span class="t">${esc(l.txt)} = ${l.ok?l.ans:`<span class="k">${l.val}</span> (${l.ans})`}</span><span>${fmt(l.ms)}</span><div class="b" style="width:${Math.max(4,l.ms/mxq*100)}%"></div></div>`).join('');
+  const h=store.get('cm-hist',[]);
+  h.unshift({d:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),m:g.mode==='t'?'Tables '+cfg.tables.join(', '):'Libre, niveau '+g.maxL,ok:ok.length,n:g.log.length,avg});
+  store.set('cm-hist',h.slice(0,20));
+  LAST=g.mode;show('res');
+}
+let LAST='t';
+function renderHist(){
+  const h=store.get('cm-hist',[]);$('#hist').classList.toggle('hide',!h.length);
+  $('#histL').innerHTML=h.slice(0,6).map(x=>`<li><span>${esc(x.d)} · ${esc(x.m)}</span><span><b>${x.ok}/${x.n}</b> · moy. ${fmt(x.avg)}</span></li>`).join('');
+}
+function show(id){['home','play','res'].forEach(s=>$('#'+s).classList.toggle('hide',s!==id));if(id==='home')renderHist();scrollTo(0,0)}
+$('#goT').onclick=()=>start('t');$('#goF').onclick=()=>start('f');
+$('#stop').onclick=()=>end();
+$('#again').onclick=()=>start(LAST);$('#back').onclick=()=>show('home');
+renderHist();
+}
+</script>
+</body>
+</html>
